@@ -1,0 +1,33 @@
+# Performance & resource tuning overrides for 2GB RAM host (2026-12-02)
+services:
+  moodle:
+    mem_limit: 384m
+    cpus: 0.75
+    volumes:
+      - ./moodle/perf/zzz-moodle-perf.ini:/usr/local/etc/php/conf.d/zzz-moodle-perf.ini:ro
+      - ./moodle/perf/mpm_prefork.conf:/etc/apache2/mods-available/mpm_prefork.conf:ro
+
+  moodle-cron:
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      MOODLE_CRON_INTERVAL_SECONDS: "300"
+    volumes:
+      - ./moodle/perf/zzz-moodle-perf.ini:/usr/local/etc/php/conf.d/zzz-moodle-perf.ini:ro
+      - ./moodle/perf/moodle-cron-loop:/usr/local/bin/moodle-cron-loop:ro
+
+  moodle-db:
+    mem_limit: 256m
+    cpus: 0.5
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=64M
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - healthcheck.sh --connect --innodb_initialized
+      interval: 60s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
